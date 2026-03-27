@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>CollegeAI - Find Your Perfect College</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { inter: ['Inter', 'sans-serif'] },
+                    colors: {
+                        ghblue: '#58a6ff',
+                        ghgreen: '#3fb950',
+                        ghorange: '#d29922',
+                        ghred: '#f85149',
+                        ghpurple: '#bc8cff',
+                        ghbg: '#0d1117',
+                        ghcard: '#161b22',
+                        ghborder: '#30363d',
+                        ghhover: '#1c2128',
+                        ghtext: '#e6edf3',
+                        ghmuted: '#8b949e',
+                        ghlabel: '#6e7681',
+                        ghbtn: '#238636',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --space-1: clamp(0.5rem, 1.2vw, 0.75rem);
+            --space-2: clamp(0.75rem, 1.8vw, 1rem);
+            --space-3: clamp(1rem, 2.4vw, 1.5rem);
+            --chat-vh: 100dvh;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            font-size: clamp(0.875rem, 2vw, 1rem);
+            min-width: 320px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        * { min-width: 0; }
+
+        button, [role="button"] { min-height: 44px; min-width: 44px; }
+
+        .gh-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .gh-input {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #e6edf3;
+            transition: all 0.2s ease;
+            min-height: 48px;
+            font-size: 16px;
+        }
+        .gh-input:focus {
+            border-color: #58a6ff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+        }
+        .gh-input option { background: #161b22; color: #e6edf3; }
+
+        .tab-btn {
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            min-height: 48px;
+            width: 100%;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tab-btn.active {
+            border-bottom: 2px solid #58a6ff;
+            color: #e6edf3;
+            text-shadow: 0 0 8px rgba(88, 166, 255, 0.5);
+        }
+        .tab-icon { font-size: 0.95rem; flex-shrink: 0; }
+        .tab-label { overflow: hidden; text-overflow: ellipsis; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0d1117; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #58a6ff; }
+
+        .loader {
+            border: 3px solid #30363d;
+            border-top: 3px solid #58a6ff;
+            border-radius: 50%;
+            width: 40px; height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; height: 28px; width: 28px; border-radius: 50%;
+            background: #58a6ff; cursor: pointer; margin-top: -11px;
+            box-shadow: 0 0 10px rgba(88, 166, 255, 0.4);
+        }
+        input[type="range"]::-moz-range-thumb {
+            height: 28px; width: 28px; border-radius: 50%; border: none;
+            background: #58a6ff; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #30363d; border-radius: 3px; }
+        input[type="range"]::-moz-range-track { width: 100%; height: 6px; cursor: pointer; background: #30363d; border-radius: 3px; }
+
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+
+        .typing-indicator span {
+            display: inline-block; width: 6px; height: 6px; background-color: #58a6ff; border-radius: 50%;
+            animation: typing 1.4s infinite both; margin: 0 2px;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+
+        .toast-enter { animation: slideInRight 0.3s forwards; }
+        .toast-leave { animation: slideOutRight 0.3s forwards; }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animation-slide-up { animation: slideUp 0.5s ease forwards; opacity: 0; }
+
+        .shimmer {
+            background: #161b22;
+            background-image: linear-gradient(to right, #161b22 0%, #1c2128 20%, #161b22 40%, #161b22 100%);
+            background-repeat: no-repeat;
+            background-size: 800px 100%;
+            animation: placeholderShimmer 1s linear infinite;
+        }
+        @keyframes placeholderShimmer {
+            0% { background-position: -468px 0; }
+            100% { background-position: 468px 0; }
+        }
+
+        /* Score badge styles */
+        .score-high { background: #1a3a1a; color: #3fb950; border: 1px solid #3fb950; box-shadow: 0 0 10px rgba(63, 185, 80, 0.3); }
+        .score-mid  { background: #2d2200; color: #d29922; border: 1px solid #d29922; box-shadow: 0 0 10px rgba(210, 153, 34, 0.3); }
+        .score-low  { background: #2d1117; color: #f85149; border: 1px solid #f85149; box-shadow: 0 0 10px rgba(248, 81, 73, 0.3); }
+
+        .sort-controls {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            width: 100%;
+            padding-bottom: 0.25rem;
+        }
+        .sort-controls button {
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-height: 44px;
+            padding: 0.6rem 0.9rem;
+        }
+        .recommendation-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+        }
+        .chat-section {
+            height: calc(var(--chat-vh) - 160px);
+            min-height: 520px;
+        }
+        .chat-composer {
+            position: sticky;
+            bottom: 0;
+        }
+        .chat-bubble {
+            max-width: 85%;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        .compare-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .compare-table-inner {
+            min-width: 680px;
+        }
+        .active-feedback:active {
+            transform: scale(0.98);
+            filter: brightness(1.05);
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .gh-card:hover {
+                border-color: #58a6ff;
+                box-shadow: 0 0 15px rgba(88, 166, 255, 0.1);
+            }
+            .card-hover:hover {
+                transform: translateY(-2px);
+                border-color: #58a6ff;
+                box-shadow: 0 0 15px rgba(88, 166, 255, 0.15);
+            }
+            .card-hover:hover .card-title {
+                text-shadow: 0 0 12px rgba(88, 166, 255, 0.3);
+            }
+        }
+
+        @media (hover: none), (pointer: coarse) {
+            .gh-card:hover,
+            .card-hover:hover,
+            .card-hover:hover .card-title {
+                transform: none;
+                box-shadow: none;
+                text-shadow: none;
+                border-color: #30363d;
+            }
+            .score-high, .score-mid, .score-low {
+                box-shadow: none;
+            }
+        }
+
+        @media (min-width: 481px) {
+            .tab-btn { font-size: 0.95rem; }
+            .sort-controls { flex-wrap: wrap; overflow-x: visible; }
+        }
+
+        @media (min-width: 769px) {
+            .recommendation-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1.25rem;
+            }
+            .chat-section {
+                min-height: 580px;
+            }
+        }
+
+        @media (min-width: 1025px) {
+            .recommend-form {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .desktop-col-span-2 { grid-column: span 2 / span 2; }
+            .desktop-btn-auto { width: auto; }
+            .compare-layout {
+                flex-direction: row;
+                align-items: center;
+            }
+            .compare-vs {
+                display: block;
+                border: none;
+                padding-top: 1.5rem;
+            }
+            .chat-section {
+                height: 75vh;
+                min-height: 620px;
+            }
+            .chat-bubble { max-width: 70%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .shimmer { animation: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <header class="pt-5 pb-4 px-3 sm:px-4 text-center bg-[#161b22]/95 backdrop-blur border-b border-[#30363d] sticky top-0 z-40">
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-xl bg-[#238636] flex items-center justify-center shadow-[0_0_20px_rgba(88,166,255,0.3)]">
+                <i class="fa-solid fa-graduation-cap text-2xl text-white"></i>
+            </div>
+            <h1 class="text-[clamp(1.5rem,4vw,2.5rem)] font-extrabold tracking-tight text-[#e6edf3]" style="text-shadow: 0 0 20px rgba(88, 166, 255, 0.4)">College<span class="text-[#58a6ff]">AI</span></h1>
+        </div>
+        <p class="text-[clamp(1rem,2.8vw,1.5rem)] font-light text-[#8b949e] mb-2">Find Your Perfect College with AI</p>
+        <p class="text-[clamp(0.875rem,2vw,1rem)] text-[#6e7681] max-w-2xl mx-auto">Powered by Google Gemini - Get personalized recommendations in seconds.</p>
+
+        <nav class="grid grid-cols-3 mt-6 border-b border-[#30363d] w-full max-w-3xl mx-auto">
+            <button onclick="switchTab('recommend')" class="tab-btn active px-2 py-3 font-medium text-[#8b949e] hover:text-[#e6edf3] transition-all active-feedback" id="tab-recommend"><i class="fa-solid fa-wand-magic-sparkles tab-icon"></i><span class="tab-label">Recommend</span></button>
+            <button onclick="switchTab('compare')" class="tab-btn px-2 py-3 font-medium text-[#8b949e] hover:text-[#e6edf3] transition-all active-feedback" id="tab-compare"><i class="fa-solid fa-scale-balanced tab-icon"></i><span class="tab-label">Compare</span></button>
+            <button onclick="switchTab('chat')" class="tab-btn px-2 py-3 font-medium text-[#8b949e] hover:text-[#e6edf3] transition-all active-feedback" id="tab-chat"><i class="fa-solid fa-comments tab-icon"></i><span class="tab-label">Chat</span></button>
+        </nav>
+    </header>
+
+    <main class="flex-grow container mx-auto px-3 sm:px-4 pb-20 pt-4 sm:pt-6 max-w-6xl">
+
+        <!-- RECOMMEND TAB -->
+        <section id="content-recommend" class="animate-[fadeIn_0.5s_ease-in-out]">
+            <div class="gh-card rounded-[10px] p-4 sm:p-6 md:p-8 mb-10 max-w-4xl mx-auto">
+                <form id="recommendForm" class="recommend-form grid grid-cols-1 gap-5">
+                    <div>
+                        <label class="block text-sm text-[#8b949e] mb-2">Target Branch</label>
+                        <select id="branch" class="gh-input w-full rounded-lg px-4 py-3 appearance-none">
+                            <option value="CSE">CSE</option>
+                            <option value="IT">IT</option>
+                            <option value="AI &amp; ML">AI &amp; ML</option>
+                            <option value="ECE">ECE</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-[#8b949e] mb-2">Preferred City</label>
+                        <input type="text" id="city" placeholder="e.g. Bangalore, Pune, Mumbai" value="Bangalore" class="gh-input w-full rounded-lg px-4 py-3">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-[#8b949e] mb-2">Top Priority</label>
+                        <select id="priority" class="gh-input w-full rounded-lg px-4 py-3 appearance-none">
+                            <option value="placements">Placements</option>
+                            <option value="low fees">Low Fees</option>
+                            <option value="location">Location</option>
+                            <option value="brand value">Brand Value</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-[#8b949e] mb-2">Area Preference</label>
+                        <div class="flex flex-wrap gap-2 bg-[#0d1117] p-1 rounded-lg border border-[#30363d]">
+                            <label class="flex-1 cursor-pointer"><input type="radio" name="area" value="central" checked class="peer hidden"><div class="text-center py-2 text-sm rounded-md peer-checked:bg-[#238636] peer-checked:text-white text-[#8b949e] transition-all font-medium">Central</div></label>
+                            <label class="flex-1 cursor-pointer"><input type="radio" name="area" value="outskirts" class="peer hidden"><div class="text-center py-2 text-sm rounded-md peer-checked:bg-[#238636] peer-checked:text-white text-[#8b949e] transition-all font-medium">Outskirts</div></label>
+                            <label class="flex-1 cursor-pointer"><input type="radio" name="area" value="any" class="peer hidden"><div class="text-center py-2 text-sm rounded-md peer-checked:bg-[#238636] peer-checked:text-white text-[#8b949e] transition-all font-medium">Any</div></label>
+                        </div>
+                    </div>
+                    <div class="desktop-col-span-2">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm text-[#8b949e]">Max Budget (Tuition/Year)</label>
+                            <span class="text-[#58a6ff] font-bold bg-[#1c2128] px-3 py-1 rounded-full text-sm border border-[#30363d]"><span id="budgetValue">2</span> Lakh</span>
+                        </div>
+                        <input type="range" id="budget" min="1" max="20" step="1" value="2" oninput="document.getElementById('budgetValue').innerText = this.value">
+                    </div>
+                    <div class="desktop-col-span-2 flex flex-col justify-between items-center gap-5 pt-4 border-t border-[#30363d]">
+                        <div class="flex items-center justify-center gap-3 flex-wrap w-full">
+                            <span class="text-sm text-[#6e7681]">Results:</span>
+                            <div class="flex gap-2 justify-center">
+                                <label class="cursor-pointer"><input type="radio" name="top_n" value="3" class="peer hidden"><div class="w-10 h-10 flex items-center justify-center rounded-full bg-[#0d1117] border border-[#30363d] peer-checked:bg-[#58a6ff] peer-checked:text-[#0d1117] text-[#8b949e] font-bold transition-all">3</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="top_n" value="5" checked class="peer hidden"><div class="w-10 h-10 flex items-center justify-center rounded-full bg-[#0d1117] border border-[#30363d] peer-checked:bg-[#58a6ff] peer-checked:text-[#0d1117] text-[#8b949e] font-bold transition-all">5</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="top_n" value="10" class="peer hidden"><div class="w-10 h-10 flex items-center justify-center rounded-full bg-[#0d1117] border border-[#30363d] peer-checked:bg-[#58a6ff] peer-checked:text-[#0d1117] text-[#8b949e] font-bold transition-all">10</div></label>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full desktop-btn-auto px-8 py-4 bg-[#238636] hover:bg-[#2ea043] text-white font-bold rounded-xl transition-all transform hover:-translate-y-1 hover:shadow-[0_0_15px_rgba(63,185,80,0.3)] active-feedback">Find My Colleges 🚀</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="recommendLoader" class="hidden flex flex-col items-center justify-center py-12">
+                <div class="loader mb-6"></div>
+                <h3 class="text-2xl font-bold text-[#58a6ff] animate-pulse" style="text-shadow: 0 0 20px rgba(88,166,255,0.3)">AI is analyzing 500+ colleges...</h3>
+                <div class="mt-8 flex gap-4 w-full max-w-lg mx-auto overflow-hidden">
+                   <div class="flex-1 h-20 rounded-xl shimmer"></div>
+                   <div class="flex-1 h-20 rounded-xl shimmer hidden md:block"></div>
+                   <div class="flex-1 h-20 rounded-xl shimmer hidden lg:block"></div>
+                </div>
+            </div>
+
+            <div id="recommendResults" class="hidden">
+                <div class="flex flex-col md:flex-row justify-between md:items-center mb-6 px-1 gap-3">
+                    <h2 class="text-xl sm:text-2xl font-bold text-[#e6edf3]">Top Recommendations</h2>
+                    <div class="sort-controls">
+                         <button onclick="sortResults('score')" class="text-xs bg-transparent border border-[#30363d] text-[#58a6ff] hover:border-[#58a6ff] rounded-md transition-all active-feedback">Sort by Score</button>
+                         <button onclick="sortResults('package')" class="text-xs bg-transparent border border-[#30363d] text-[#58a6ff] hover:border-[#58a6ff] rounded-md transition-all active-feedback">Sort by Package</button>
+                         <button onclick="sortResults('fees')" class="text-xs bg-transparent border border-[#30363d] text-[#58a6ff] hover:border-[#58a6ff] rounded-md transition-all active-feedback">Sort by Fees</button>
+                    </div>
+                </div>
+                <div id="recommendationGrid" class="recommendation-grid"></div>
+                <div class="mt-8 flex justify-center">
+                    <button onclick="copyRecommendations()" class="px-6 py-2 bg-transparent border border-[#30363d] text-[#58a6ff] hover:border-[#58a6ff] font-medium rounded-lg transition-all active-feedback">Copy Results 📋</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- COMPARE TAB -->
+        <section id="content-compare" class="hidden animate-[fadeIn_0.5s_ease-in-out]">
+            <div class="gh-card rounded-[10px] p-4 sm:p-6 md:p-10 max-w-5xl mx-auto mb-10">
+                <h2 class="text-3xl font-bold mb-8 text-center text-[#58a6ff]" style="text-shadow: 0 0 20px rgba(88,166,255,0.3)">College Showdown</h2>
+                <form id="compareForm" class="compare-layout flex flex-col items-center justify-center gap-4 sm:gap-6 w-full">
+                    <div class="w-full">
+                        <label class="block text-sm text-[#6e7681] mb-2 font-medium">College 1</label>
+                        <input type="text" id="college1" placeholder="e.g. RV College" class="gh-input w-full rounded-xl px-4 py-4 font-semibold text-lg" required>
+                    </div>
+                    <div class="compare-vs w-full text-center text-[#f85149] italic py-2 border-y border-[#30363d] font-black text-xl sm:text-2xl" style="text-shadow: 0 0 10px rgba(248,81,73,0.4)">VS</div>
+                    <div class="w-full">
+                        <label class="block text-sm text-[#6e7681] mb-2 font-medium">College 2</label>
+                        <input type="text" id="college2" placeholder="e.g. PES University" class="gh-input w-full rounded-xl px-4 py-4 font-semibold text-lg" required>
+                    </div>
+                </form>
+                <div class="flex justify-center mt-10">
+                    <button onclick="document.getElementById('compareForm').requestSubmit()" class="w-full sm:w-auto px-10 py-4 bg-[#238636] hover:bg-[#2ea043] text-white font-bold rounded-full transition-all transform hover:-translate-y-1 hover:shadow-[0_0_15px_rgba(63,185,80,0.3)] text-lg active-feedback">Compare Now ⚡</button>
+                </div>
+            </div>
+
+            <div id="compareLoader" class="hidden flex flex-col items-center justify-center py-10">
+                <div class="loader mb-6"></div>
+                <h3 class="text-xl font-bold text-[#8b949e]">Extracting detailed comparison metrics...</h3>
+            </div>
+
+            <div id="compareResults" class="hidden max-w-6xl mx-auto pb-10">
+                 <div class="compare-table-wrap mb-8"><div id="compareTable" class="compare-table-inner bg-[#161b22] border border-[#30363d] rounded-[10px] overflow-hidden grid grid-cols-2 md:grid-cols-[200px_1fr_1fr]"></div></div>
+                 <div id="winnerBanner" class="p-6 sm:p-8 rounded-[10px] border transition-all duration-700 opacity-0 transform translate-y-10 text-center w-full"></div>
+            </div>
+        </section>
+
+        <!-- CHAT TAB -->
+        <section id="content-chat" class="chat-section hidden animate-[fadeIn_0.5s_ease-in-out]">
+            <div class="bg-[#161b22] border border-[#30363d] rounded-[10px] h-full flex flex-col max-w-4xl mx-auto overflow-hidden relative">
+                <div class="p-4 border-b border-[#30363d] bg-[#161b22] flex items-center justify-between z-10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-[#0d1117] border border-[#30363d] flex items-center justify-center">🤖</div>
+                        <div>
+                            <h3 class="font-bold text-lg leading-tight text-[#e6edf3]">Gemini Admission Advisor</h3>
+                            <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#3fb950]"></span><span class="text-xs text-[#6e7681]">Online</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="chatMessages" class="flex-grow p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 scroll-smooth pb-28">
+                    <div class="flex gap-4 items-end">
+                        <div class="w-8 h-8 rounded-full bg-[#0d1117] border border-[#30363d] flex items-center justify-center text-xs">🤖</div>
+                        <div class="chat-bubble bg-[#161b22] border-l-[3px] border-l-[#58a6ff] border border-[#30363d] px-4 sm:px-5 py-3.5 rounded-[10px] rounded-bl-sm text-[#e6edf3] font-light">
+                            <p>Hi there! 👋 I'm your AI college admission advisor. How can I help you today?</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="chatSuggestions" class="px-4 pb-2 flex gap-2 overflow-x-auto whitespace-nowrap scrollbar-hide w-full z-10">
+                    <button onclick="sendSuggestion('Best CSE colleges in Bangalore under 2L?')" class="px-4 py-2 rounded-full border border-[#30363d] bg-[#1c2128] text-sm text-[#8b949e] hover:border-[#58a6ff] hover:text-[#58a6ff] transition-all active-feedback">Best CSE colleges in Bangalore under 2L?</button>
+                    <button onclick="sendSuggestion('KCET vs COMEDK - which is better?')" class="px-4 py-2 rounded-full border border-[#30363d] bg-[#1c2128] text-sm text-[#8b949e] hover:border-[#58a6ff] hover:text-[#58a6ff] transition-all active-feedback">KCET vs COMEDK - which is better?</button>
+                    <button onclick="sendSuggestion('What rank do I need for RVCE CSE?')" class="px-4 py-2 rounded-full border border-[#30363d] bg-[#1c2128] text-sm text-[#8b949e] hover:border-[#58a6ff] hover:text-[#58a6ff] transition-all active-feedback">What rank do I need for RVCE CSE?</button>
+                    <button onclick="sendSuggestion('Top placement colleges in Pune?')" class="px-4 py-2 rounded-full border border-[#30363d] bg-[#1c2128] text-sm text-[#8b949e] hover:border-[#58a6ff] hover:text-[#58a6ff] transition-all active-feedback">Top placement colleges in Pune?</button>
+                </div>
+
+                <div class="chat-composer p-3 sm:p-4 bg-[#161b22] border-t border-[#30363d] z-20">
+                    <form id="chatForm" class="flex gap-2 relative">
+                        <input type="text" id="chatInput" placeholder="Type your query here..." autocomplete="off" class="gh-input w-full bg-[#0d1117] border border-[#30363d] rounded-full pl-5 pr-16 py-3 text-[#e6edf3] focus:outline-none focus:border-[#58a6ff] focus:shadow-[0_0_0_3px_rgba(88,166,255,0.15)]" required>
+                        <button type="submit" class="absolute right-1.5 top-1.5 w-11 h-11 md:w-12 md:h-12 bg-[#238636] hover:bg-[#2ea043] rounded-full flex items-center justify-center transition-all hover:shadow-[0_0_15px_rgba(63,185,80,0.3)] active-feedback">➤</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-auto py-5 border-t border-[#30363d] text-center text-[#6e7681] text-sm px-3">
+        <p>Built with ❤️ using Google Gemini AI</p>
+    </footer>
+
+    <script>
+        let currentRecommendations = [];
+        let chatHistoryObjects = [];
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bgColor = type === 'error' ? 'background:#2d1117;border-color:#f85149;color:#f85149;' : 'background:#1a3a1a;border-color:#3fb950;color:#3fb950;';
+            el.className = 'toast-enter px-6 py-4 rounded-[10px] shadow-2xl min-w-[300px] z-50 font-medium border';
+            el.style.cssText = bgColor;
+            el.innerHTML = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.replace('toast-enter', 'toast-leave');
+                setTimeout(() => el.remove(), 400);
+            }, 4000);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('recommendForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                branch: document.getElementById('branch').value,
+                city: document.getElementById('city').value || 'Bangalore',
+                priority: document.getElementById('priority').value,
+                budget: document.getElementById('budget').value,
+                area: document.querySelector('input[name="area"]:checked').value,
+                top_n: document.querySelector('input[name="top_n"]:checked').value
+            };
+
+            document.getElementById('recommendForm').parentElement.classList.add('hidden');
+            document.getElementById('recommendResults').classList.add('hidden');
+            document.getElementById('recommendLoader').classList.remove('hidden');
+
+            try {
+                const response = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if(!response.ok) throw new Error(data.error || "Server error");
+
+                currentRecommendations = data.recommendations || [];
+                renderRecommendations(currentRecommendations);
+
+                document.getElementById('recommendLoader').classList.add('hidden');
+                document.getElementById('recommendResults').classList.remove('hidden');
+                document.getElementById('recommendForm').parentElement.classList.remove('hidden');
+                showToast("Analysis complete!");
+            } catch (err) {
+                document.getElementById('recommendLoader').classList.add('hidden');
+                document.getElementById('recommendForm').parentElement.classList.remove('hidden');
+                showToast(err.message, 'error');
+            }
+        });
+
+        function parseNum(str) {
+            const match = String(str).match(/(\d+(\.\d+)?)/);
+            return match ? parseFloat(match[1]) : 0;
+        }
+
+        function sortResults(criterion) {
+            let sorted = [...currentRecommendations];
+            if (criterion === 'score') sorted.sort((a,b) => parseNum(b.score) - parseNum(a.score));
+            if (criterion === 'package') sorted.sort((a,b) => parseNum(b.average_package) - parseNum(a.average_package));
+            if (criterion === 'fees') sorted.sort((a,b) => parseNum(a.fees_range) - parseNum(b.fees_range));
+            renderRecommendations(sorted);
+        }
+
+        function renderRecommendations(colleges) {
+            const grid = document.getElementById('recommendationGrid');
+            grid.innerHTML = '';
+            colleges.forEach((c, idx) => {
+                const scoreVal = parseNum(c.score);
+                let scoreClass = scoreVal >= 8 ? 'score-high' : (scoreVal >= 6 ? 'score-mid' : 'score-low');
+                const recruiters = Array.isArray(c.top_recruiters)
+                    ? c.top_recruiters
+                    : String(c.top_recruiters || '').split(',').map(r => r.trim()).filter(Boolean);
+                const recruiterPills = recruiters.map(r => `<span class="bg-[#1c2128] border border-[#30363d] text-[#8b949e] px-2 py-1 rounded text-xs">${r}</span>`).join('');
+                grid.innerHTML += `
+                    <div class="gh-card card-hover rounded-[10px] p-4 sm:p-5 md:p-6 relative animation-slide-up" style="animation-delay: ${idx*0.1}s">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="card-title text-xl sm:text-2xl font-bold mb-1 text-[#e6edf3] break-words">${c.name}</h3>
+                                <p class="text-xs text-[#6e7681]">${c.location_advantage} • ${c.accreditation}</p>
+                            </div>
+                            <div class="px-3 py-1 rounded-lg text-center font-bold text-lg ${scoreClass} shrink-0">${c.score}</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mb-4 text-sm bg-[#0d1117] p-4 rounded-[10px] border border-[#30363d]">
+                            <div><span class="block text-[#6e7681] text-xs">Exam</span><span class="text-[#8b949e]">🧾 ${c.exam_required}</span></div>
+                            <div><span class="block text-[#6e7681] text-xs">Cutoff</span><span class="text-[#8b949e]">🎯 ${c.cutoff_2025}</span></div>
+                            <div><span class="block text-[#6e7681] text-xs">Avg Package</span><span class="text-[#3fb950]">💰 ${c.average_package}</span></div>
+                            <div><span class="block text-[#6e7681] text-xs">Fees/Yr</span><span class="text-[#d29922]">💵 ${c.fees_range}</span></div>
+                        </div>
+                        <div class="mb-5 text-sm">
+                            <span class="text-[#6e7681] text-xs block mb-1">Top Recruiters</span>
+                            <div class="flex flex-wrap gap-2">${recruiterPills}</div>
+                        </div>
+                        <button onclick="compareThis(this.dataset.name)" data-name="${(c.name || '').replace(/\\x22/g, '&quot;')}" class="w-full py-3 bg-transparent border border-[#30363d] text-[#58a6ff] hover:border-[#58a6ff] rounded-lg font-medium transition-all hover:-translate-y-[1px] active-feedback">Compare This College</button>
+                    </div>`;
+            });
+        }
+
+        function copyRecommendations() {
+            const text = currentRecommendations.map(c => `${c.name}: Score ${c.score}, Package ${c.average_package}, Fees ${c.fees_range}`).join('\n');
+            navigator.clipboard.writeText("Top Colleges via CollegeAI:\n\n" + text).then(() => showToast("Copied!"));
+        }
+
+        function compareThis(name) {
+            switchTab('compare');
+            document.getElementById('college1').value = name;
+            showToast(`Added ${name}. Select another to compare.`);
+        }
+
+        document.getElementById('compareForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const c1 = document.getElementById('college1').value;
+            const c2 = document.getElementById('college2').value;
+
+            document.getElementById('compareResults').classList.add('hidden');
+            document.getElementById('compareLoader').classList.remove('hidden');
+
+            try {
+                const response = await fetch('/api/compare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ college1: c1, college2: c2 })
+                });
+                const data = await response.json();
+                if(!response.ok) throw new Error(data.error);
+
+                renderComparison(data.comparison, c1, c2);
+                document.getElementById('compareLoader').classList.add('hidden');
+                document.getElementById('compareResults').classList.remove('hidden');
+            } catch (err) {
+                document.getElementById('compareLoader').classList.add('hidden');
+                showToast(err.message, 'error');
+            }
+        });
+
+        function renderComparison(comp, c1, c2) {
+            const k1 = Object.keys(comp).find(k => k !== 'winner' && k !== 'winner_reason');
+            const k2 = Object.keys(comp).find(k => k !== 'winner' && k !== 'winner_reason' && k !== k1);
+
+            const col1 = comp[k1];
+            const col2 = comp[k2];
+
+            let html = `
+                <div class="hidden md:block p-4 bg-[#1c2128] border-b border-r border-[#30363d]"></div>
+                <div class="p-4 bg-[#1c2128] border-b border-r border-[#30363d] font-bold text-center text-xl text-[#e6edf3]">${k1}</div>
+                <div class="p-4 bg-[#1c2128] border-b border-[#30363d] font-bold text-center text-xl text-[#e6edf3]">${k2}</div>
+
+                <div class="col-span-2 md:col-span-1 p-4 bg-[#1c2128] border-b border-r border-[#30363d] text-[#6e7681] text-center font-bold">Avg Package</div>
+                <div class="p-4 border-b border-r border-[#30363d] text-center text-[#3fb950] font-bold">${col1.placement_avg}</div>
+                <div class="p-4 border-b border-[#30363d] text-center text-[#3fb950] font-bold">${col2.placement_avg}</div>
+
+                <div class="col-span-2 md:col-span-1 p-4 bg-[#1c2128] border-b border-r border-[#30363d] text-[#6e7681] text-center font-bold">Fees</div>
+                <div class="p-4 border-b border-r border-[#30363d] text-center text-[#d29922]">${col1.fees}</div>
+                <div class="p-4 border-b border-[#30363d] text-center text-[#d29922]">${col2.fees}</div>
+
+                <div class="col-span-2 md:col-span-1 p-4 bg-[#1c2128] border-b border-r border-[#30363d] text-[#6e7681] text-center font-bold">Pros</div>
+                <div class="p-4 border-b border-r border-[#30363d] text-sm text-[#e6edf3]"><ul class="space-y-2">${col1.pros.map(p=> '<li>✅ ' + p + '</li>').join('')}</ul></div>
+                <div class="p-4 border-b border-[#30363d] text-sm text-[#e6edf3]"><ul class="space-y-2">${col2.pros.map(p=> '<li>✅ ' + p + '</li>').join('')}</ul></div>
+
+                <div class="col-span-2 md:col-span-1 p-4 bg-[#1c2128] border-r border-[#30363d] text-[#6e7681] text-center font-bold">Cons</div>
+                <div class="p-4 border-r border-[#30363d] text-sm text-[#e6edf3]"><ul class="space-y-2">${col1.cons.map(c=> '<li>❌ ' + c + '</li>').join('')}</ul></div>
+                <div class="p-4 text-sm text-[#e6edf3]"><ul class="space-y-2">${col2.cons.map(c=> '<li>❌ ' + c + '</li>').join('')}</ul></div>
+            `;
+            document.getElementById('compareTable').innerHTML = html;
+
+            const banner = document.getElementById('winnerBanner');
+            if (comp.winner.toLowerCase().includes('tie')) {
+                banner.className = `p-8 rounded-[10px] border bg-[#161b22] border-[#58a6ff] text-center transition-all duration-700`;
+                banner.style.boxShadow = '0 0 20px rgba(88,166,255,0.15)';
+                banner.innerHTML = `<h3 class="text-3xl font-bold mb-2 text-[#58a6ff]">⚖️ It's a Tie!</h3><p class="text-[#8b949e]">${comp.winner_reason}</p>`;
+            } else {
+                banner.className = `p-8 rounded-[10px] border bg-[#161b22] border-[#3fb950] text-center transition-all duration-700`;
+                banner.style.boxShadow = '0 0 20px rgba(63,185,80,0.2)';
+                banner.innerHTML = `<h4 class="text-[#3fb950] font-bold mb-1 tracking-widest text-sm">WINNER</h4><h3 class="text-3xl font-bold mb-2 text-[#e6edf3]">🏆 ${comp.winner}</h3><p class="text-[#8b949e] max-w-2xl mx-auto">${comp.winner_reason}</p>`;
+            }
+            setTimeout(() => banner.classList.remove('opacity-0', 'translate-y-10'), 100);
+        }
+
+        function sendSuggestion(text) {
+            document.getElementById('chatSuggestions').classList.add('hidden');
+            document.getElementById('chatInput').value = text;
+            document.getElementById('chatForm').requestSubmit();
+        }
+
+        document.getElementById('chatForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = document.getElementById('chatInput').value;
+            if(!text) return;
+
+            document.getElementById('chatInput').value = '';
+            document.getElementById('chatSuggestions').classList.add('hidden');
+
+            appendMsg('user', text);
+            const tId = 'typing-'+Date.now();
+            showTyping(tId);
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history: chatHistoryObjects })
+                });
+                const data = await response.json();
+                document.getElementById(tId).remove();
+                if(!response.ok) throw new Error(data.error);
+
+                chatHistoryObjects.push({role: 'user', content: text});
+                chatHistoryObjects.push({role: 'model', content: data.reply});
+
+                let formatted = data.reply.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+                appendMsg('model', formatted);
+            } catch(e) {
+                document.getElementById(tId).remove();
+                appendMsg('model', '⚠️ Error connecting to AI.');
+            }
+        });
+
+        function appendMsg(role, content) {
+            const div = document.createElement('div');
+            if(role === 'user') {
+                div.className = "flex justify-end animate-[slideInRight_0.3s_ease]";
+                div.innerHTML = `<div class="chat-bubble bg-[#1c2128] border border-[#30363d] text-[#e6edf3] px-5 py-3 rounded-[10px] rounded-br-sm">${content}</div>`;
+            } else {
+                div.className = "flex gap-3 animate-[slideInRight_0.3s_ease]";
+                div.innerHTML = `<div class="w-8 h-8 rounded-full bg-[#0d1117] border border-[#30363d] flex items-center justify-center">🤖</div><div class="chat-bubble bg-[#161b22] border border-[#30363d] border-l-[3px] border-l-[#58a6ff] text-[#e6edf3] px-5 py-3 rounded-[10px] rounded-bl-sm">${content}</div>`;
+            }
+            document.getElementById('chatMessages').appendChild(div);
+            div.parentElement.scrollTop = div.parentElement.scrollHeight;
+        }
+
+        function showTyping(id) {
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = "flex gap-3 animate-[fadeIn_0.3s_ease]";
+            div.innerHTML = `<div class="w-8 h-8 rounded-full bg-[#0d1117] border border-[#30363d] flex items-center justify-center">🤖</div><div class="chat-bubble bg-[#161b22] border border-[#30363d] border-l-[3px] border-l-[#58a6ff] px-4 py-4 rounded-[10px] rounded-bl-sm"><div class="typing-indicator flex"><span></span><span></span><span></span></div></div>`;
+            document.getElementById('chatMessages').appendChild(div);
+            div.parentElement.scrollTop = div.parentElement.scrollHeight;
+        }
+
+        function updateChatViewportHeight() {
+            const vv = window.visualViewport;
+            const height = vv ? vv.height : window.innerHeight;
+            document.documentElement.style.setProperty('--chat-vh', `${height}px`);
+        }
+
+        updateChatViewportHeight();
+        window.addEventListener('resize', updateChatViewportHeight);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', updateChatViewportHeight);
+            window.visualViewport.addEventListener('scroll', updateChatViewportHeight);
+        }
+    </script>
+</body>
+</html>
