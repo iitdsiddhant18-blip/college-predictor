@@ -61,7 +61,30 @@ Format:
       "top_recruiters": ["Company1", "Company2", "Company3"],
       "score": "8.5/10",
       "accreditation": "NAAC A++ / NBA",
-      "established": "year"
+      "established": "year",
+      "nirf_ranking": "45",
+      "total_students": "5000",
+      "campus_size": "30 acres",
+      "hostel_available": "Yes/No",
+      "hostel_fees": "X lakh/year",
+      "placement_percentage": "92%",
+      "highest_package": "X LPA",
+      "median_package": "X LPA",
+      "companies_visited": "150+",
+      "notable_alumni": ["Name 1", "Name 2"],
+      "courses_offered": ["B.E CSE", "M.Tech", "PhD"],
+      "student_faculty_ratio": "1:15",
+      "research_papers": "200+ per year",
+      "international_collaborations": "MIT, Stanford etc or None",
+      "sports_facilities": "Yes/No",
+      "library_size": "50,000+ books",
+      "labs_and_infrastructure": "short description",
+      "industry_tie_ups": ["Company1", "Company2"],
+      "loan_facility": "Yes/No",
+      "scholarship_available": "Yes/No",
+      "college_type": "Private / Government / Deemed",
+      "affiliated_to": "VTU / Autonomous etc",
+      "website": "www.collegename.ac.in"
     }}
   ]
 }}"""
@@ -120,6 +143,77 @@ Format:
     except Exception as e:
         print(f"Error in /api/compare: {e}")
         return jsonify({"error": "Failed to compare colleges. Please check the college names and try again."}), 500
+
+@app.route('/api/search-college', methods=['POST'])
+def search_college():
+    try:
+        data = request.json or {}
+        college_name = data.get('college_name')
+        
+        if not college_name:
+            return jsonify({"error": "College name is required."}), 400
+            
+        prompt = f"""You are an expert college advisor for India.
+Give complete detailed information about {college_name}.
+Return ONLY valid JSON, no markdown, no extra text.
+Format:
+{{
+  "name": "Full College Name",
+  "exam_required": "JEE Advanced, GATE etc",
+  "cutoff_2025": "Rank/score estimate",
+  "average_package": "X LPA",
+  "placement_rating": "X/10",
+  "fees_range": "X - Y lakh/year",
+  "location_advantage": "short reason",
+  "top_recruiters": ["Company1", "Company2", "Company3"],
+  "score": "X/10",
+  "accreditation": "NAAC grade / NBA",
+  "established": "year",
+  "nirf_ranking": "rank number",
+  "total_students": "number",
+  "campus_size": "X acres",
+  "hostel_available": "Yes or No",
+  "hostel_fees": "X lakh/year",
+  "placement_percentage": "X%",
+  "highest_package": "X LPA",
+  "median_package": "X LPA",
+  "companies_visited": "number+",
+  "notable_alumni": ["Name1", "Name2"],
+  "courses_offered": ["Course1", "Course2"],
+  "student_faculty_ratio": "1:X",
+  "research_papers": "X+ per year",
+  "international_collaborations": "list or None",
+  "sports_facilities": "Yes or No",
+  "library_size": "X books",
+  "labs_and_infrastructure": "short description",
+  "industry_tie_ups": ["Company1", "Company2"],
+  "loan_facility": "Yes or No",
+  "scholarship_available": "Yes or No",
+  "college_type": "Private or Government or Deemed",
+  "affiliated_to": "University or Autonomous",
+  "website": "www.college.ac.in"
+}}"""
+        
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            max_tokens=2000,
+            messages=[
+                {"role": "system", "content": "You are an expert college admission advisor for India. Always return valid JSON only, no markdown, no extra text."},
+                {"role": "user", "content": prompt}
+            ]
+        )
+        cleaned_text = clean_json_response(response.choices[0].message.content)
+        parsed_data = json.loads(cleaned_text)
+        
+        # Verify if a real college was found
+        if not parsed_data.get('name') or "not found" in str(parsed_data.get('name')).lower():
+             return jsonify({"error": "College not found"}), 404
+             
+        return jsonify(parsed_data)
+        
+    except Exception as e:
+        print(f"Error in /api/search-college: {e}")
+        return jsonify({"error": "College not found"}), 404
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
