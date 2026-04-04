@@ -16,3 +16,4 @@ A beautiful, modern AI-powered college recommendation website for Indian student
    python app.py
    ```
 4. Open `http://localhost:5000` in your browser.
+<!-- updated -->    
